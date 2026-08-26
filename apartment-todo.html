@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apartment To-Do</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f4f0;
+      --surface: #ffffff;
+      --surface2: #f0ede6;
+      --border: #e0dbd0;
+      --text-primary: #1a1814;
+      --text-secondary: #6b6560;
+      --text-muted: #a09a92;
+      --accent-dressing: #7c6fa0;
+      --accent-kitchen: #c0622a;
+      --accent-furniture: #3a7d6e;
+      --accent-vacuum: #5a7db0;
+      --accent-cleaning: #8fa038;
+      --accent-admin: #a05a6e;
+      --accent-bedding: #b07a4a;
+      --accent-bathroom: #3a8fa0;
+      --done-bg: #f0f5ee;
+      --done-text: #6b8a64;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.4rem;
+    }
+
+    .header p {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    .progress-bar-wrap {
+      max-width: 480px;
+      margin: 1.2rem auto 0;
+      background: var(--border);
+      border-radius: 999px;
+      height: 8px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #7c6fa0, #3a7d6e);
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .progress-label {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+    }
+
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 1.2rem;
+      margin-top: 0.85rem;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .legend span {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .legend .priority-dot {
+      margin-top: 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1.25rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+
+    .card-header {
+      padding: 1rem 1.2rem 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-header:hover .section-actions { opacity: 1; }
+
+    .section-actions {
+      display: flex;
+      gap: 0.2rem;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .section-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .section-btn:hover { background: var(--border); color: var(--text-primary); }
+    .section-btn.del:hover { background: #fde8e8; color: #c0392b; }
+
+    .section-title-input {
+      font-size: 0.95rem;
+      font-weight: 600;
+      font-family: inherit;
+      border: 1.5px solid var(--border);
+      border-radius: 5px;
+      padding: 0.1rem 0.4rem;
+      background: var(--surface);
+      color: var(--text-primary);
+      flex: 1;
+      outline: none;
+      letter-spacing: -0.01em;
+    }
+
+    .section-title-input:focus { border-color: #7c6fa0; }
+
+    .card-icon {
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      flex: 1;
+    }
+
+    .card-count {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: var(--surface2);
+      border-radius: 999px;
+      padding: 0.15rem 0.55rem;
+      font-weight: 500;
+    }
+
+    .card-body {
+      padding: 0.6rem 0.5rem;
+    }
+
+    .item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      padding: 0.5rem 0.7rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+      user-select: none;
+      position: relative;
+    }
+
+    .item:hover { background: var(--surface2); }
+
+    .item.done .item-label {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .item.done {
+      background: var(--done-bg);
+    }
+
+    .edit-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      flex-shrink: 0;
+      margin-top: 0px;
+      padding: 0;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .item:hover .edit-btn { display: flex; }
+    .edit-btn:hover { background: var(--border); color: var(--text-primary); }
+
+    .item-input {
+      font-size: 0.88rem;
+      line-height: 1.45;
+      font-family: inherit;
+      border: 1.5px solid var(--border);
+      border-radius: 5px;
+      padding: 0.1rem 0.4rem;
+      background: var(--surface);
+      color: var(--text-primary);
+      width: 100%;
+      outline: none;
+    }
+
+    .item-input:focus { border-color: #7c6fa0; }
+
+    .delete-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .item:hover .delete-btn { display: flex; }
+    .delete-btn:hover { background: #fde8e8; color: #c0392b; }
+
+    .add-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.7rem 0.5rem;
+      margin-top: 0.1rem;
+    }
+
+    .add-input {
+      flex: 1;
+      font-size: 0.88rem;
+      font-family: inherit;
+      border: 1.5px solid var(--border);
+      border-radius: 5px;
+      padding: 0.25rem 0.5rem;
+      background: var(--surface);
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .add-input:focus { border-color: #7c6fa0; }
+
+    .add-input::placeholder { color: var(--text-muted); }
+
+    .add-confirm-btn {
+      padding: 0.25rem 0.6rem;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      font-size: 0.8rem;
+      cursor: pointer;
+      color: var(--text-secondary);
+    }
+
+    .add-confirm-btn:hover { background: var(--border); }
+
+    .add-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      width: 100%;
+      padding: 0.45rem 0.7rem;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: background 0.15s, color 0.15s;
+      font-family: inherit;
+    }
+
+    .add-btn:hover { background: var(--surface2); color: var(--text-secondary); }
+
+    .checkbox {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+      margin-top: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+
+    .item.done .checkbox {
+      border-color: var(--done-text);
+      background: var(--done-text);
+    }
+
+    .checkmark {
+      display: none;
+      width: 10px;
+      height: 10px;
+    }
+
+    .item.done .checkmark { display: block; }
+
+    .priority-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 5px;
+    }
+
+    .priority-dot.urgent { background: #d94f3d; }
+    .priority-dot.soon   { background: #c98a1a; }
+    .priority-dot.later  { background: #b0a898; }
+
+    .item-label {
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: var(--text-primary);
+    }
+
+    /* accent stripe per category */
+    .card[data-cat="dressing"] .card-header { border-left: 4px solid var(--accent-dressing); }
+    .card[data-cat="kitchen"]  .card-header { border-left: 4px solid var(--accent-kitchen); }
+    .card[data-cat="furniture"].card-header { border-left: 4px solid var(--accent-furniture); }
+    .card[data-cat="vacuum"]   .card-header { border-left: 4px solid var(--accent-vacuum); }
+    .card[data-cat="cleaning"] .card-header { border-left: 4px solid var(--accent-cleaning); }
+    .card[data-cat="admin"]    .card-header { border-left: 4px solid var(--accent-admin); }
+    .card[data-cat="bedding"]  .card-header { border-left: 4px solid var(--accent-bedding); }
+    .card[data-cat="bathroom"] .card-header { border-left: 4px solid var(--accent-bathroom); }
+
+    .card[data-cat="dressing"] .item.done .checkbox { background: var(--accent-dressing); border-color: var(--accent-dressing); }
+    .card[data-cat="kitchen"]  .item.done .checkbox { background: var(--accent-kitchen);  border-color: var(--accent-kitchen); }
+    .card[data-cat="furniture"].item.done .checkbox { background: var(--accent-furniture); border-color: var(--accent-furniture); }
+    .card[data-cat="vacuum"]   .item.done .checkbox { background: var(--accent-vacuum);    border-color: var(--accent-vacuum); }
+    .card[data-cat="cleaning"] .item.done .checkbox { background: var(--accent-cleaning);  border-color: var(--accent-cleaning); }
+    .card[data-cat="admin"]    .item.done .checkbox { background: var(--accent-admin);     border-color: var(--accent-admin); }
+    .card[data-cat="bedding"]  .item.done .checkbox { background: var(--accent-bedding);   border-color: var(--accent-bedding); }
+    .card[data-cat="bathroom"] .item.done .checkbox { background: var(--accent-bathroom);  border-color: var(--accent-bathroom); }
+
+    .reset-btn {
+      display: block;
+      margin: 2rem auto 0;
+      padding: 0.55rem 1.4rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 999px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .reset-btn:hover { background: var(--surface2); }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Our Apartment</h1>
+  <p>Move-in checklist &amp; cleaning tracker</p>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar" id="progressBar" style="width:0%"></div>
+  </div>
+  <div class="progress-label" id="progressLabel">0 of 0 done</div>
+  <div class="legend">
+    <span><span class="priority-dot urgent"></span> Urgent</span>
+    <span><span class="priority-dot soon"></span> Soon</span>
+    <span><span class="priority-dot later"></span> Later</span>
+  </div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<button class="reset-btn" onclick="resetAll()">Reset all</button>
+
+<script>
+const SECTIONS = [
+  {
+    id: "bedding",
+    icon: "🛏️",
+    title: "Bedding — Buy",
+    items: [
+      { text: "Mattress protector", p: "urgent" },
+      { text: "Pillow protectors", p: "urgent" },
+      { text: "Fitted sheet + flat sheet", p: "urgent" },
+      { text: "Duvet + duvet cover", p: "urgent" },
+      { text: "Pillows (if needed)", p: "soon" },
+      { text: "Extra set of bedding for rotation", p: "later" }
+    ]
+  },
+  {
+    id: "kitchen",
+    icon: "🍽️",
+    title: "Kitchen — Buy",
+    items: [
+      { text: "Cutlery set (forks, knives, spoons, teaspoons)", p: "urgent" },
+      { text: "Plates (dinner + side plates)", p: "urgent" },
+      { text: "Cups and mugs", p: "urgent" },
+      { text: "Pots and pans", p: "urgent" },
+      { text: "Cutting board + kitchen knives", p: "urgent" },
+      { text: "Trash bin + bin bags", p: "urgent" },
+      { text: "Bowls (soup / cereal)", p: "soon" },
+      { text: "Glasses (water, wine…)", p: "soon" },
+      { text: "Cooking utensils (spatula, ladle, serving spoon, tongs)", p: "soon" },
+      { text: "Kitchen towels and oven mitts", p: "soon" },
+      { text: "Dish rack or drying mat", p: "soon" },
+      { text: "Colander / strainer", p: "later" },
+      { text: "Oven dish / baking tray", p: "later" }
+    ]
+  },
+  {
+    id: "cleaning",
+    icon: "🧹",
+    title: "Cleaning",
+    items: [
+      { text: "Bathrooms — toilet, shower, tiles, faucets, mirror", p: "urgent" },
+      { text: "Kitchen — oven, cabinets, fridge, hood filter, sink", p: "urgent" },
+      { text: "All floors — robot vacuum run + first damp mop", p: "urgent" },
+      { text: "Windows, blinds, baseboards", p: "soon" },
+      { text: "Laundry — curtains, bedding, towels", p: "later" }
+    ]
+  },
+  {
+    id: "admin",
+    icon: "📋",
+    title: "Admin & Fixes",
+    items: [
+      { text: "Register address officially", p: "urgent" },
+      { text: "Check smoke / CO detectors", p: "urgent" },
+      { text: "Check parquet for scratches or swollen planks", p: "soon" }
+    ]
+  },
+  {
+    id: "bathroom",
+    icon: "🚿",
+    title: "Bathroom — Buy",
+    items: [
+      { text: "Bathroom mat (outside shower / tub)", p: "urgent" },
+      { text: "Trash bin for bathroom", p: "urgent" },
+      { text: "Toilet rug (to cover damaged floor tiles)", p: "soon" },
+      { text: "Towel rail or hooks if missing", p: "soon" },
+      { text: "Commode / meuble under lavabo (to hide the pipes)", p: "later" }
+    ]
+  },
+  {
+    id: "vacuum",
+    icon: "🤖",
+    title: "Robot Vacuum Setup",
+    items: [
+      { text: "Add felt pads under all furniture legs", p: "urgent" },
+      { text: "Clear floors of cables and small obstacles", p: "urgent" },
+      { text: "Set up no-go zones in the app", p: "soon" }
+    ]
+  },
+  {
+    id: "furniture",
+    icon: "🛋️",
+    title: "Furniture & Comfort — Buy",
+    items: [
+      { text: "New light bulbs for all rooms (replace orange / weak ones)", p: "urgent" },
+      { text: "Ergonomic office chair", p: "soon" },
+      { text: "Curtain rail for normal curtains (bedroom + living room)", p: "soon" },
+      { text: "White transparent curtains (voilage) — bedroom + living room", p: "soon" },
+      { text: "Normal curtains — bedroom + living room", p: "soon" },
+      { text: "Long floor lamp for the living room", p: "soon" },
+      { text: "Living room rug (under couch & coffee table)", p: "later" },
+      { text: "Bedroom rug (beside the bed)", p: "later" },
+      { text: "Borrow or buy a ladder (after all purchases, for hanging curtains & lights)", p: "later" }
+    ]
+  },
+  {
+    id: "dressing",
+    icon: "🧥",
+    title: "Open Dressing",
+    items: [
+      { text: "Check wall type (drywall vs concrete) → choose right drill bit and wall plugs", p: "soon" },
+      { text: "Mark and level rail positions on the wall", p: "soon" },
+      { text: "Fix rails to wall", p: "soon" },
+      { text: "Add hangers", p: "later" }
+    ]
+  }
+];
+
+const STATE_KEY = "apt_todo_v1";
+
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(STATE_KEY)) || {}; }
+  catch { return {}; }
+}
+function saveState(s) { localStorage.setItem(STATE_KEY, JSON.stringify(s)); }
+let state = loadState();
+
+const LABELS_KEY = "apt_labels_v1";
+function loadLabels() {
+  try { return JSON.parse(localStorage.getItem(LABELS_KEY)) || {}; }
+  catch { return {}; }
+}
+function saveLabels(l) { localStorage.setItem(LABELS_KEY, JSON.stringify(l)); }
+let labels = loadLabels();
+
+// extra items added by the user, keyed by section id
+const EXTRA_KEY = "apt_extra_v1";
+function loadExtra() {
+  try { return JSON.parse(localStorage.getItem(EXTRA_KEY)) || {}; }
+  catch { return {}; }
+}
+function saveExtra(e) { localStorage.setItem(EXTRA_KEY, JSON.stringify(e)); }
+let extra = loadExtra();
+
+const SEC_TITLES_KEY = "apt_sec_titles_v1";
+function loadSecTitles() {
+  try { return JSON.parse(localStorage.getItem(SEC_TITLES_KEY)) || {}; }
+  catch { return {}; }
+}
+function saveSecTitles(t) { localStorage.setItem(SEC_TITLES_KEY, JSON.stringify(t)); }
+let secTitles = loadSecTitles();
+
+const SEC_HIDDEN_KEY = "apt_sec_hidden_v1";
+function loadHidden() {
+  try { return JSON.parse(localStorage.getItem(SEC_HIDDEN_KEY)) || []; }
+  catch { return []; }
+}
+function saveHidden(h) { localStorage.setItem(SEC_HIDDEN_KEY, JSON.stringify(h)); }
+let hiddenSections = loadHidden();
+
+function editSectionTitle(sectionId, currentTitle, event) {
+  event.stopPropagation();
+  const titleEl = document.querySelector(`[data-section="${sectionId}"] .card-title`);
+  if (!titleEl) return;
+
+  const input = document.createElement("input");
+  input.type = "text";
+  input.className = "section-title-input";
+  input.value = secTitles[sectionId] || currentTitle;
+
+  function commit() {
+    const val = input.value.trim();
+    if (val && val !== currentTitle) { secTitles[sectionId] = val; }
+    else { delete secTitles[sectionId]; }
+    saveSecTitles(secTitles);
+    render();
+  }
+
+  input.addEventListener("blur", commit);
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") { input.blur(); }
+    if (e.key === "Escape") { input.removeEventListener("blur", commit); render(); }
+  });
+
+  titleEl.replaceWith(input);
+  input.focus();
+  input.select();
+}
+
+function deleteSection(sectionId, event) {
+  event.stopPropagation();
+  if (!confirm("Remove this section? You can restore it with Reset all.")) return;
+  hiddenSections = [...hiddenSections.filter(id => id !== sectionId), sectionId];
+  saveHidden(hiddenSections);
+  render();
+}
+
+function toggle(id, event) {
+  if (event && event.target.closest(".edit-btn, .delete-btn")) return;
+  state[id] = !state[id];
+  saveState(state);
+  render();
+}
+
+function startEdit(key, defaultText, event) {
+  event.stopPropagation();
+  const labelEl = document.querySelector(`[data-key="${key}"] .item-label`);
+  const editBtn = document.querySelector(`[data-key="${key}"] .edit-btn`);
+  if (!labelEl) return;
+
+  const input = document.createElement("input");
+  input.type = "text";
+  input.className = "item-input";
+  input.value = labels[key] || defaultText;
+
+  function commit() {
+    const val = input.value.trim();
+    if (val && val !== defaultText) { labels[key] = val; }
+    else { delete labels[key]; }
+    saveLabels(labels);
+    render();
+  }
+
+  input.addEventListener("blur", commit);
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") { input.blur(); }
+    if (e.key === "Escape") { input.removeEventListener("blur", commit); render(); }
+  });
+
+  labelEl.replaceWith(input);
+  if (editBtn) editBtn.style.display = "none";
+  input.focus();
+  input.select();
+}
+
+function deleteItem(sectionId, key, isExtra, extraIndex, event) {
+  event.stopPropagation();
+  if (!confirm("Remove this item?")) return;
+  if (isExtra) {
+    extra[sectionId] = (extra[sectionId] || []).filter((_, i) => i !== extraIndex);
+    saveExtra(extra);
+  }
+  delete state[key];
+  delete labels[key];
+  saveState(state);
+  saveLabels(labels);
+  render();
+}
+
+function showAddRow(sectionId) {
+  const addBtn = document.querySelector(`[data-addbtn="${sectionId}"]`);
+  const addRow = document.querySelector(`[data-addrow="${sectionId}"]`);
+  if (!addBtn || !addRow) return;
+  addBtn.style.display = "none";
+  addRow.style.display = "flex";
+  addRow.querySelector(".add-input").focus();
+}
+
+function confirmAdd(sectionId) {
+  const addRow = document.querySelector(`[data-addrow="${sectionId}"]`);
+  const input = addRow.querySelector(".add-input");
+  const val = input.value.trim();
+  if (val) {
+    if (!extra[sectionId]) extra[sectionId] = [];
+    extra[sectionId].push(val);
+    saveExtra(extra);
+  }
+  render();
+}
+
+function resetAll() {
+  if (!confirm("Reset all items, sections and edits?")) return;
+  state = {}; labels = {}; extra = {}; secTitles = {}; hiddenSections = [];
+  saveState(state); saveLabels(labels); saveExtra(extra);
+  saveSecTitles(secTitles); saveHidden(hiddenSections);
+  render();
+}
+
+function itemHTML(key, labelText, defaultText, priority, isExtra, sectionId, extraIndex) {
+  const isDone = !!state[key];
+  const label = labels[key] || labelText;
+  const deleteFn = isExtra
+    ? `deleteItem('${sectionId}', '${key}', true, ${extraIndex}, event)`
+    : `deleteItem('${sectionId}', '${key}', false, -1, event)`;
+  const dot = priority ? `<span class="priority-dot ${priority}"></span>` : "";
+  return `
+    <div class="item ${isDone ? "done" : ""}" data-key="${key}" onclick="toggle('${key}', event)">
+      <div class="checkbox">
+        <svg class="checkmark" viewBox="0 0 10 10" fill="none">
+          <polyline points="1.5,5 4,7.5 8.5,2.5" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      ${dot}
+      <span class="item-label">${label}</span>
+      <button class="edit-btn" onclick="startEdit('${key}', ${JSON.stringify(defaultText)}, event)" title="Edit">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+          <path d="M9.5 1.5l2 2-7 7H2.5v-2l7-7z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <button class="delete-btn" onclick="${deleteFn}" title="Delete">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <line x1="2" y1="2" x2="10" y2="10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <line x1="10" y1="2" x2="2" y2="10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>`;
+}
+
+function render() {
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+
+  let total = 0, done = 0;
+
+  SECTIONS.forEach(section => {
+    if (hiddenSections.includes(section.id)) return;
+
+    const extraItems = extra[section.id] || [];
+    const allCount = section.items.length + extraItems.length;
+    const secDone = [
+      ...section.items.map((_, i) => state[`${section.id}_${i}`]),
+      ...extraItems.map((_, i) => state[`${section.id}_x${i}`])
+    ].filter(Boolean).length;
+    total += allCount;
+    done  += secDone;
+
+    const card = document.createElement("div");
+    card.className = "card";
+    card.dataset.cat = section.id;
+    card.dataset.section = section.id;
+
+    const displayTitle = secTitles[section.id] || section.title;
+
+    const builtinHTML = section.items.map((item, i) => {
+      const key = `${section.id}_${i}`;
+      const text = typeof item === "string" ? item : item.text;
+      const priority = typeof item === "string" ? "" : item.p;
+      return itemHTML(key, text, text, priority, false, section.id, -1);
+    }).join("");
+
+    const extraHTML = extraItems.map((item, i) =>
+      itemHTML(`${section.id}_x${i}`, item, item, "", true, section.id, i)
+    ).join("");
+
+    card.innerHTML = `
+      <div class="card-header">
+        <span class="card-icon">${section.icon}</span>
+        <span class="card-title">${displayTitle}</span>
+        <span class="card-count">${secDone}/${allCount}</span>
+        <div class="section-actions">
+          <button class="section-btn" onclick="editSectionTitle('${section.id}', ${JSON.stringify(section.title)}, event)" title="Rename section">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+              <path d="M9.5 1.5l2 2-7 7H2.5v-2l7-7z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button class="section-btn del" onclick="deleteSection('${section.id}', event)" title="Delete section">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <line x1="2" y1="2" x2="10" y2="10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              <line x1="10" y1="2" x2="2" y2="10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="card-body">
+        ${builtinHTML}
+        ${extraHTML}
+        <div class="add-row" data-addrow="${section.id}" style="display:none">
+          <input class="add-input" type="text" placeholder="New item…"
+            onkeydown="if(event.key==='Enter') confirmAdd('${section.id}'); if(event.key==='Escape') render();"
+          />
+          <button class="add-confirm-btn" onclick="confirmAdd('${section.id}')">Add</button>
+        </div>
+        <button class="add-btn" data-addbtn="${section.id}" onclick="showAddRow('${section.id}')">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+            <line x1="6.5" y1="1" x2="6.5" y2="12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <line x1="1" y1="6.5" x2="12" y2="6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          Add item
+        </button>
+      </div>`;
+
+    grid.appendChild(card);
+  });
+
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  document.getElementById("progressBar").style.width = pct + "%";
+  document.getElementById("progressLabel").textContent = `${done} of ${total} done — ${pct}%`;
+}
+
+render();
+</script>
+</body>
+</html>
